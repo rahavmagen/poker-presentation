@@ -1,0 +1,38 @@
+# Broadcast profile. Every ROI is [x, y, w, h] as FRACTIONS of the frame
+# (x=0.5 means the middle), so the same profile works at 720p and 1080p.
+# Use `python -m clipper frame VIDEO --at SECONDS --profile THIS.yaml --out check.png`
+# to see the boxes and what OCR reads in each.
+name: my-broadcast
+
+big_blind: null          # e.g. 400000 for the current level; null = compare to median pot
+sample_every: 2          # seconds between OCR samples
+
+# Optional: a region that is only "busy" while the hand graphic is shown.
+# Frames where it is flat (crowd shots, commentary, ads) are skipped.
+overlay_check: null      # [x, y, w, h]
+
+rois:
+  pot: [0.45, 0.80, 0.10, 0.05]     # the number only, not the word "POT"
+  stacks:                           # one box per seat: the chip count only
+    seat1: [0.05, 0.85, 0.10, 0.04]
+    seat2: [0.20, 0.85, 0.10, 0.04]
+    # seat3: ...
+
+segment:
+  gap_s: 8               # pot missing this long -> hand over
+  reset_ratio: 0.35      # pot falls below 35% of hand max -> new hand
+  min_hand_s: 10
+
+scoring:
+  pot: 1.0               # points per big blind in the pot
+  all_in: 40
+  elimination: 60
+  swing: 0.5             # points per BB of the biggest stack change
+
+clips:
+  top: 10                # how many clips
+  min_len: 120           # seconds
+  max_len: 180
+  pre_pad: 25            # seconds before the pot appears (pre-flop action)
+  post_pad: 12           # seconds after (reactions)
+  min_score: 0

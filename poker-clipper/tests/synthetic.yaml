@@ -1,0 +1,14 @@
+# Profile for tests/make_synthetic.py (1280x720). ROIs = [x, y, w, h] as fractions.
+name: synthetic-test
+big_blind: 50000
+sample_every: 2
+overlay_check: [0.422, 0.833, 0.156, 0.07]
+rois:
+  pot:    [0.469, 0.840, 0.108, 0.055]
+  stacks:
+    A: [0.050, 0.825, 0.135, 0.06]
+    B: [0.815, 0.825, 0.135, 0.06]
+clips:
+  top: 3
+  min_len: 60     # short for the test video; use 120-180 for real broadcasts
+  max_len: 90
