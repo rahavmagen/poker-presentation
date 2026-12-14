@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand replay – A9hh vs K10</title>
+<meta name="claude:search" content="A poker hand replayer in the style of online poker sites: an oval wood-and-felt table with nine seats, cards, chip bets and the pot, plus street-by-street action columns with equity percentages. Step through the hand with buttons, a slider or the arrow keys. Shows a hand where A9 of hearts makes the nut flush on the river against a king-high straight.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&family=Assistant:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120c08;--panel:#1d1713;--line:#3a2c22;--ink:#f3ece2;--mute:#a8998a;--gold:#e7b24a;--felt:#1f5a3c;--hero:#45c4ff;--win:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#2a1c12,#120c08 70%) fixed;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{text-align:center;margin-bottom:8px}
+h1{font:700 clamp(26px,4.5vw,40px)/1.05 'Barlow Condensed',sans-serif;margin:6px 0 4px;letter-spacing:.01em}
+.sub{color:var(--mute);font-size:15px}
+.sub b{color:var(--gold);font-weight:600}
+.note{font:14px/1.4 Assistant,sans-serif;color:var(--mute);direction:rtl;margin-top:4px}
+
+/* table */
+.tablebox{position:relative;width:100%;aspect-ratio:16/10;margin:18px 0 8px}
+.rail{position:absolute;inset:9% 7%;border-radius:50%;background:linear-gradient(#6b3f22,#3b2112);box-shadow:0 18px 50px #000a,inset 0 2px 0 #9a6a45}
+.felt{position:absolute;inset:3.2%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#2f7d55,var(--felt) 55%,#123a26);box-shadow:inset 0 0 40px #0008}
+.logo{position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);font:700 clamp(12px,2.4vw,22px) 'Barlow Condensed';color:#ffffff22;letter-spacing:.2em;white-space:nowrap}
+.board{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:.6%;width:42%;justify-content:center}
+.board .card{width:19%}
+.pot{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:#0009;border-radius:99px;padding:2px 12px;font:600 clamp(12px,2vw,17px) 'Barlow Condensed';white-space:nowrap}
+.pot span{color:var(--gold)}
+
+.seat{position:absolute;transform:translate(-50%,-50%);width:15%;display:flex;flex-direction:column;align-items:center;transition:opacity .3s}
+.seat.out{opacity:.38}
+.hole{display:flex;gap:3%;width:70%;justify-content:center;margin-bottom:-3%;position:relative;z-index:0}
+.hole .card{width:48%}
+.plate{position:relative;z-index:1;width:100%;background:linear-gradient(#2b2520,#15110e);border:1px solid #5a4636;border-radius:8px;text-align:center;padding:2px 2px 3px;box-shadow:0 4px 10px #0009}
+.seat.hero .plate{border-color:var(--hero)}
+.seat.act .plate{box-shadow:0 0 0 2px var(--gold),0 4px 14px #000}
+.nm{font:600 clamp(10px,1.7vw,15px)/1.1 'Barlow Condensed';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font:700 clamp(11px,1.9vw,17px)/1.1 'Barlow Condensed';color:#6fe0ff}
+.tag{position:absolute;top:-1.6em;left:50%;transform:translateX(-50%);font:700 clamp(10px,1.5vw,13px)/1 'Barlow Condensed';padding:3px 7px;border-radius:5px;background:#e9e1d4;color:#1b1b1b;white-space:nowrap;box-shadow:0 2px 6px #0008}
+.tag.fold{background:#5d5d5d;color:#ddd}.tag.raise,.tag.bet{background:var(--gold)}.tag.call,.tag.check{background:#cfe9d9}
+.win{position:absolute;top:-70%;left:50%;transform:translateX(-50%) rotate(-4deg);font:700 clamp(18px,3.6vw,34px)/1 'Barlow Condensed';color:var(--win);text-shadow:0 0 6px #000,0 2px 0 #7a4b00,0 0 18px #ffb300aa;letter-spacing:.04em;z-index:3}
+.hand{position:absolute;bottom:-1.5em;left:50%;transform:translateX(-50%);font:600 clamp(9px,1.4vw,12px)/1.2 'Barlow Condensed';color:var(--win);white-space:nowrap;background:#000b;padding:1px 6px;border-radius:4px}
+.eqb{position:absolute;bottom:-1.5em;left:50%;transform:translateX(-50%);font:700 clamp(10px,1.5vw,13px)/1.2 'Barlow Condensed';white-space:nowrap;background:#000b;padding:1px 6px;border-radius:4px}
+.btn{position:absolute;width:3.2%;aspect-ratio:1;border-radius:50%;background:#fff;color:#000;font:700 clamp(7px,1.2vw,12px) 'Barlow Condensed';display:grid;place-items:center;transform:translate(-50%,-50%);box-shadow:0 2px 4px #0009}
+.cbet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font:700 clamp(10px,1.7vw,15px) 'Barlow Condensed';white-space:nowrap;text-shadow:0 1px 2px #000}
+.chips{width:clamp(10px,1.8vw,18px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#d8262b 0 30deg,#fff 30deg 45deg);box-shadow:0 2px 0 #7a1013,0 4px 0 #222}
+
+/* cards */
+.card{aspect-ratio:5/7;border-radius:10%/7%;position:relative;color:#fff;box-shadow:0 2px 6px #0008;container-type:inline-size;font-family:'Barlow Condensed',sans-serif}
+.card .r{position:absolute;left:8%;top:2%;font-weight:700;font-size:46cqw;line-height:1}
+.card .su{position:absolute;left:10%;top:44%;font-size:30cqw;line-height:1}
+.card .big{position:absolute;right:6%;bottom:2%;font-weight:700;font-size:62cqw;line-height:1}
+.h{background:linear-gradient(#e2363b,#b3151b)}.d{background:linear-gradient(#2f7fe6,#1652a8)}.c{background:linear-gradient(#3fa34d,#1e6e2a)}.s{background:linear-gradient(#3b3b3b,#111)}
+.card.back{background:repeating-linear-gradient(45deg,#7d1d1d 0 4px,#5c1212 4px 8px);border:2px solid #e8d9c0}
+.card.ph{background:#0002;box-shadow:inset 0 0 0 1px #ffffff18}
+
+/* controls */
+.ctrl{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+.ctrl button{width:44px;height:44px;border-radius:50%;border:1px solid #5a4636;background:#2a211b;color:var(--ink);font-size:18px;cursor:pointer;flex:none}
+.ctrl button:hover{background:#3a2d24}.ctrl button:focus-visible,input:focus-visible,.act-b:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=range]{flex:1;accent-color:#3bd16f;height:44px}
+.cnt{font:700 15px 'Barlow Condensed';color:#3bd16f;min-width:52px;text-align:center}
+.say{min-height:3em;text-align:center;font-size:16px;color:var(--ink);margin-bottom:6px}
+.say b{color:var(--gold)}
+
+/* street columns */
+.scroll{overflow-x:auto;scroll-snap-type:x proximity}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:8px;min-width:780px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 8px 10px}
+.col h3{margin:0 -8px 8px;padding:6px;text-align:center;font:600 16px/1.15 'Barlow Condensed';border-bottom:1px solid var(--line)}
+.col h3 small{display:block;color:var(--gold);font-size:15px}
+.act-b{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 6px;padding:5px 6px;border-radius:8px;border:1px solid transparent;background:#ffffff0a;color:var(--ink);cursor:pointer;text-align:left;font:inherit;min-height:44px}
+.act-b.on{border-color:var(--gold);background:#e7b24a22}
+.act-b.fut{opacity:.4}
+.pos{flex:none;font:700 11px 'Barlow Condensed';border:1px solid #c0392b;color:#ff7a6b;border-radius:5px;padding:0 4px}
+.who{font:600 14px/1.1 'Barlow Condensed';flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.what{font:700 14px/1.1 'Barlow Condensed';background:#ece4d7;color:#1b1b1b;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.what.raise,.what.bet{background:var(--gold)}.what.fold{background:#5d5d5d;color:#ddd}
+.eqrow{display:flex;align-items:center;gap:6px;margin:4px 0 8px;padding:5px;border-radius:8px;background:#ffffff08}
+.eqrow.hi{background:#ffd34d1c;box-shadow:inset 0 0 0 1px #ffd34d66}
+.mini{display:flex;gap:2px;width:52px;flex:none}.mini .card{width:50%}
+.pc{font:700 16px 'Barlow Condensed'}
+.lbl{font-size:12px;color:var(--mute)}
+.res{margin-top:8px;padding:6px;border-radius:8px;background:#ffd34d;color:#1b1b1b;text-align:center;font:700 15px/1.2 'Barlow Condensed'}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin:14px 0 4px}
+@media(max-width:600px){.tablebox{aspect-ratio:10/9}.rail{inset:12% 3%}.seat{width:19%}.board{width:52%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Ace-nine of hearts rivers the nut flush</h1>
+  <div class="sub">NLH · Blinds <b>4,000 / 8,000</b> · Effective stack <b>346,000</b> (Hero 700,000)</div>
+  <div class="note">הנחה: סכום הפתיחה מ-UTG לא צוין – שמתי 16,000 (2x). אין אנטה. שאר השחקנים בשולחן כלליים.</div>
+</header>
+
+<div class="tablebox" id="tbl">
+  <div class="rail"><div class="felt"></div></div>
+  <div class="logo">HAND REVIEW</div>
+  <div class="pot" id="pot"></div>
+  <div class="board" id="board"></div>
+  <div id="seats"></div>
+</div>
+
+<div class="ctrl">
+  <button id="prev" aria-label="Previous action">‹</button>
+  <button id="play" aria-label="Play">▶</button>
+  <input type="range" id="rng" min="0" value="0" aria-label="Action">
+  <span class="cnt" id="cnt"></span>
+  <button id="next" aria-label="Next action">›</button>
+</div>
+<div class="say" id="say"></div>
+
+<div class="scroll"><div class="cols" id="cols"></div></div>
+<p class="foot">Equity = chance to win with both hands known (preflop is an estimate). Use ← → keys to step.</p>
+</div>
+
+<script>
+{
+const P=['UTG','UTG+1','MP','LJ','HJ','CO','BTN','SB','BB'];
+const NAME={0:'Hero',7:'Villain'};
+const START={0:700000,7:346000};
+const HOLE={0:['Ah','9h'],7:['Kc','Td']};
+const BTN=6;
+const EQ={Pre:[60.4,39.6],Flop:[8.2,91.8],Turn:[20.5,79.5],River:[100,0]};
+const POTS={};
+// steps: [street, seat, type, amountTo]
+const S=[
+ ['Blinds',7,'post',4000],
+ ['Blinds',8,'post',8000],
+ ['Pre',0,'raise',16000],
+ ['Pre',1,'fold'],['Pre',2,'fold'],['Pre',3,'fold'],['Pre',4,'fold'],['Pre',5,'fold'],['Pre',6,'fold'],
+ ['Pre',7,'call',16000],
+ ['Pre',8,'fold'],
+ ['Flop',-1,'deal',['Qs','Jh','9c']],
+ ['Flop',7,'check'],['Flop',0,'check'],
+ ['Turn',-1,'deal',['7h']],
+ ['Turn',7,'bet',100000],['Turn',0,'call',100000],
+ ['River',-1,'deal',['Kh']],
+ ['River',7,'check'],['River',0,'bet',150000],['River',7,'call',150000],
+ ['River',-1,'show']
+];
+const fmt=n=>n.toLocaleString('en-US');
+const nm=i=>NAME[i]||P[i];
+const SUIT={h:'♥',d:'♦',c:'♣',s:'♠'};
+const card=(c,cls='')=>c?`<div class="card ${c[1]} ${cls}"><span class="r">${c[0]=='T'?'10':c[0]}</span><span class="su">${SUIT[c[1]]}</span><span class="big">${c[0]=='T'?'10':c[0]}</span></div>`:'<div class="card ph"></div>';
+
+function state(k){
+  const st={stack:{},bet:{},out:new Set(),tag:{},board:[],pot:0,act:null,show:false,street:'Blinds',say:''};
+  P.forEach((_,i)=>{st.stack[i]=START[i]??null;st.bet[i]=0});
+  for(let j=0;j<=k;j++){
+    const [str,s,t,a]=S[j];
+    if(str!==st.street&&t==='deal'){ // collect bets
+      P.forEach((_,i)=>{st.pot+=st.bet[i];st.bet[i]=0});st.tag={};
+    }
+    st.street=str;st.act=s;
+    if(t==='deal'){st.board.push(...a);st.say=`<b>${str}</b>: ${a.map(x=>(x[0]=='T'?'10':x[0])+SUIT[x[1]]).join(' ')}`;continue}
+    if(t==='show'){P.forEach((_,i)=>{st.pot+=st.bet[i];st.bet[i]=0});st.tag={};st.show=true;
+      st.stack[0]+=st.pot;st.won=st.pot;st.pot=0;st.say=`Showdown: Villain shows K♣10♦ (straight). <b>Hero wins ${fmt(st.won)}</b> with the ace-high flush.`;continue}
+    if(t==='fold'){st.out.add(s);st.tag[s]='fold';st.say=`${nm(s)} folds`;continue}
+    if(t==='check'){st.tag[s]='check';st.say=`${nm(s)} checks`;continue}
+    const add=a-st.bet[s];
+    if(st.stack[s]!=null)st.stack[s]-=add;
+    st.bet[s]=a;st.tag[s]=t==='post'?'':t;
+    st.say=t==='post'?`${nm(s)} posts ${s==7?'small':'big'} blind ${fmt(a)}`:`${nm(s)} ${t}s${t==='raise'?' to':''} ${fmt(a)}`;
+    if(t==='bet'&&s==7)st.say+=` – ${fmt(st.stack[7])} behind`;
+  }
+  return st;
+}
+
+const pos=(i,rx,ry)=>{const th=(90+40*i)*Math.PI/180;return[50+rx*Math.cos(th),50+ry*Math.sin(th)]};
+const $=id=>document.getElementById(id);
+let cur=0,timer=null;
+$('rng').max=S.length-1;
+
+function draw(){
+  const st=state(cur);
+  const sm=innerWidth<=600;
+  const eqKey=st.street==='Blinds'?'Pre':st.street;
+  $('pot').innerHTML=`Pot: <span>${fmt(st.pot+Object.values(st.bet).reduce((a,b)=>a+b,0))}</span>`;
+  $('board').innerHTML=[0,1,2,3,4].map(i=>card(st.board[i])).join('');
+  let h='';
+  P.forEach((p,i)=>{
+    const [x,y]=pos(i,sm?42:43,sm?41:41);
+    const out=st.out.has(i);
+    const cards=HOLE[i]?HOLE[i].map(c=>card(c)).join(''):(out?'':card('',' back')+card('',' back')).replace(/card ph/g,'card back');
+    const t=st.tag[i];
+    let extra='';
+    if(st.show&&i===0)extra=`<div class="win">WIN</div><div class="hand">Flush, ace high</div>`;
+    else if(st.show&&i===7)extra=`<div class="hand" style="color:#ddd">Straight, king high</div>`;
+    else if(HOLE[i]){const e=EQ[eqKey][i?1:0];extra=`<div class="eqb" style="color:${e>=50?'#6fe07a':'#ff8a7a'}">${e}%</div>`}
+    h+=`<div class="seat ${i===0?'hero':''} ${out?'out':''} ${st.act===i?'act':''}" style="left:${x}%;top:${y}%">
+      <div class="hole">${cards}</div>
+      <div class="plate">${t?`<div class="tag ${t}">${t[0].toUpperCase()+t.slice(1)}</div>`:''}
+        <div class="nm">${nm(i)}${NAME[i]?` · ${p}`:''}</div><div class="st">${st.stack[i]!=null?fmt(st.stack[i]):'&nbsp;'}</div>${extra}</div></div>`;
+    if(st.bet[i]){const [bx,by]=pos(i,sm?27:30,sm?24:25);h+=`<div class="cbet" style="left:${bx}%;top:${by}%"><span class="chips"></span>${fmt(st.bet[i])}</div>`}
+  });
+  const [dx,dy]=pos(BTN,33,31);h+=`<div class="btn" style="left:${dx+3}%;top:${dy-6}%">D</div>`;
+  $('seats').innerHTML=h;
+  $('say').innerHTML=st.say;
+  $('rng').value=cur;$('cnt').textContent=`${cur+1} / ${S.length}`;
+  document.querySelectorAll('.act-b').forEach(b=>{const k=+b.dataset.k;b.classList.toggle('on',k===cur);b.classList.toggle('fut',k>cur)});
+}
+
+// pot at start of each street
+(()=>{let pot=0,bets={},cs=null;S.forEach(([str,s,t,a])=>{if(t==='deal'){pot+=Object.values(bets).reduce((x,y)=>x+y,0);bets={};POTS[str]=pot}else if(a&&t!=='deal')bets[s]=a});POTS.Pre=12000;POTS.Blinds=0;POTS.Final=pot+Object.values(bets).reduce((x,y)=>x+y,0)})();
+
+function cols(){
+  const L={Blinds:'Blinds',Pre:'Pre-Flop',Flop:'Flop',Turn:'Turn',River:'River'};
+  $('cols').innerHTML=Object.keys(L).map(str=>{
+    const items=S.map((s,k)=>[s,k]).filter(([s])=>s[0]===str);
+    let body='';
+    if(EQ[str]){
+      body+=[0,7].map(i=>{const e=EQ[str][i?1:0];return`<div class="eqrow ${str==='River'&&!i?'hi':''}"><div class="mini">${HOLE[i].map(c=>card(c)).join('')}</div><div><div class="pc" style="color:${e>=50?'#6fe07a':'#ff8a7a'}">${e}%</div><div class="lbl">${nm(i)}</div></div></div>`}).join('');
+    }
+    body+=items.map(([[,s,t,a],k])=>{
+      if(t==='deal')return`<button class="act-b" data-k="${k}"><span class="who">Deal</span><span class="mini" style="width:${a.length*26}px">${a.map(c=>card(c)).join('')}</span></button>`;
+      if(t==='show')return`<button class="act-b" data-k="${k}"><span class="who">Showdown</span></button>`;
+      const lab=t==='post'?(s==7?'SB':'BB'):t[0].toUpperCase()+t.slice(1);
+      return`<button class="act-b" data-k="${k}"><span class="pos">${P[s]}</span><span class="who">${nm(s)}</span><span class="what ${t}">${lab}${a?' '+fmt(a):''}</span></button>`;
+    }).join('');
+    if(str==='River')body+=`<div class="res">Hero wins ${fmt(POTS.Final)}<br><small>A♥ K♥ J♥ 9♥ 7♥ flush</small></div>`;
+    const pv=str==='Blinds'?'':`<small>${fmt(POTS[str])}</small>`;
+    return`<div class="col"><h3>${L[str]}${pv}</h3>${body}</div>`;
+  }).join('');
+}
+
+function go(k){cur=Math.max(0,Math.min(S.length-1,k));draw()}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
+cols();
+$('cols').addEventListener('click',e=>{const b=e.target.closest('.act-b');if(b){stop();go(+b.dataset.k)}});
+$('prev').onclick=()=>{stop();go(cur-1)};
+$('next').onclick=()=>{stop();go(cur+1)};
+$('rng').oninput=e=>{stop();go(+e.target.value)};
+$('play').onclick=()=>{if(timer)return stop();if(cur>=S.length-1)cur=-1;$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause');go(cur+1);timer=setInterval(()=>{if(cur>=S.length-1)return stop();go(cur+1)},1100)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){stop();go(cur+1)}if(e.key==='ArrowLeft'){stop();go(cur-1)}});
+const ro=new ResizeObserver(draw);ro.observe($('tbl'));
+go(S.length-1);
+}
+</script>
+</body>
+</html>
